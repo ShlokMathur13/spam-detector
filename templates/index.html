@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spam Message Detector</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="card">
+    <h1>AI Spam Message Detector</h1>
+    <p class="sub">Python + Machine Learning + NLP (TF-IDF and Naive Bayes)</p>
+
+    <textarea id="msg" rows="5" placeholder="Paste an SMS or message here..."></textarea>
+    <div class="row">
+      <button id="check">Check message</button>
+      <button id="spamEx" class="ghost">Try spam example</button>
+      <button id="hamEx" class="ghost">Try normal example</button>
+    </div>
+
+    <div id="result" class="result hidden" role="status"></div>
+
+    {% if metrics %}
+    <p class="metrics">Model test accuracy: <b>{{ (metrics.accuracy * 100)|round(2) }}%</b> |
+      Precision: <b>{{ (metrics.precision * 100)|round(2) }}%</b> |
+      Recall: <b>{{ (metrics.recall * 100)|round(2) }}%</b></p>
+    {% endif %}
+  </main>
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
