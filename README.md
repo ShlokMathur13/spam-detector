@@ -1,5 +1,7 @@
 # AI-Based Spam Message Detection System
 
+**[Live Demo](https://spam-detector-pve4.onrender.com)**
+
 A machine learning web app that classifies a text message as **spam** or **not spam (ham)**.
 Built with Python, Scikit-learn, NLP (TF-IDF) and a Multinomial Naive Bayes classifier, served with Flask.
 
