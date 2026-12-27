@@ -3,29 +3,134 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Spam Message Detector</title>
+  <title>Spam Check | SMS spam detector</title>
+  <meta name="description" content="Paste a text message and see whether a Naive Bayes model thinks it is spam.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-  <main class="card">
-    <h1>AI Spam Message Detector</h1>
-    <p class="sub">Python + Machine Learning + NLP (TF-IDF and Naive Bayes)</p>
+  <div class="band">
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="/"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2.5" y="2.5" width="19" height="19" rx="2" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="2.2 1.6"/><path d="M7 12.5l3.2 3.2L17 8.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Spam Check</a>
+      <a class="gh" href="https://github.com/ShlokMathur13/spam-detector" target="_blank" rel="noopener">View the code on GitHub</a>
+    </header>
 
-    <textarea id="msg" rows="5" placeholder="Paste an SMS or message here..."></textarea>
-    <div class="row">
-      <button id="check">Check message</button>
-      <button id="spamEx" class="ghost">Try spam example</button>
-      <button id="hamEx" class="ghost">Try normal example</button>
-    </div>
+    <section class="hero">
+        <svg class="postmark" viewBox="0 0 360 150" aria-hidden="true" focusable="false">
+          <defs><path id="ring" d="M75,75 m-52,0 a52,52 0 1,1 104,0 a52,52 0 1,1 -104,0"/></defs>
+          <circle cx="75" cy="75" r="66" fill="none" stroke="currentColor" stroke-width="3"/>
+          <circle cx="75" cy="75" r="38" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          <text font-size="10.5" letter-spacing="2.6" fill="currentColor" font-family="Figtree, sans-serif" font-weight="600"><textPath href="#ring">SMS SPAM CHECK  NAIVE BAYES  TF-IDF  </textPath></text>
+          <g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+            <path d="M150 38 q15 -14 30 0 t30 0 t30 0 t30 0 t30 0"/>
+            <path d="M150 62 q15 -14 30 0 t30 0 t30 0 t30 0 t30 0"/>
+            <path d="M150 86 q15 -14 30 0 t30 0 t30 0 t30 0 t30 0"/>
+            <path d="M150 110 q15 -14 30 0 t30 0 t30 0 t30 0 t30 0"/>
+          </g>
+        </svg>
 
-    <div id="result" class="result hidden" role="status"></div>
+        <div class="intro">
+          <h1>Is this message spam?</h1>
+          <p class="lede">Paste a text message. A Naive Bayes model trained on 5,169 SMS messages reads it and gives a verdict with a spam probability.</p>
 
-    {% if metrics %}
-    <p class="metrics">Model test accuracy: <b>{{ (metrics.accuracy * 100)|round(2) }}%</b> |
-      Precision: <b>{{ (metrics.precision * 100)|round(2) }}%</b> |
-      Recall: <b>{{ (metrics.recall * 100)|round(2) }}%</b></p>
-    {% endif %}
+          <form id="form" novalidate>
+            <label for="msg" class="visually-hidden">Message to check</label>
+            <div class="composer">
+              <textarea id="msg" rows="6" maxlength="2000" placeholder="Paste a message here, for example: You have won a free prize. Call now to claim."></textarea>
+              <div class="composer-foot"><span id="count">0 / 2000</span></div>
+            </div>
+            <div class="actions">
+              <button type="submit" id="check" class="primary">Check message</button>
+              <button type="button" id="spamEx" class="ghost">Try a prize scam</button>
+              <button type="button" id="hamEx" class="ghost">Try a normal message</button>
+            </div>
+          </form>
+        </div>
+
+        <aside class="verdict" id="verdict" data-state="idle" aria-live="polite">
+          <div class="slip">
+            <div class="slip-head">Verdict</div>
+
+            <div class="state state-idle">
+              <div class="stamp stamp-empty" aria-hidden="true">Waiting</div>
+              <p>Your result appears here after you check a message.</p>
+            </div>
+
+            <div class="state state-loading">
+              <p>Reading the message...</p>
+            </div>
+
+            <div class="state state-result">
+              <div class="stamp" id="stamp">SPAM</div>
+              <p class="sentence" id="sentence"></p>
+              <div class="meter" role="img" aria-label="Spam probability meter">
+                <div class="meter-fill" id="fill"></div>
+                <div class="meter-cut"></div>
+              </div>
+              <div class="meter-scale"><span>0%</span><span>50% cut-off</span><span>100%</span></div>
+            </div>
+
+            <div class="state state-error">
+              <p id="errtext"></p>
+            </div>
+          </div>
+        </aside>
+    </section>
+  </div>
+  </div>
+
+  <main class="wrap rest">
+      <section class="how" aria-labelledby="how-h">
+        <h2 id="how-h">How the verdict is made</h2>
+        <ol class="steps">
+          <li>
+            <span class="n">1</span>
+            <h3>Clean the text</h3>
+            <p>Everything is lowercased, links become the word "url", and symbols are removed. Numbers stay, because prices and phone numbers are strong spam signals.</p>
+          </li>
+          <li>
+            <span class="n">2</span>
+            <h3>Turn words into numbers</h3>
+            <p>TF-IDF gives each word a weight. Words that are rare overall but common in spam, like "prize", weigh a lot. Everyday words weigh little.</p>
+          </li>
+          <li>
+            <span class="n">3</span>
+            <h3>Let Naive Bayes decide</h3>
+            <p>The model compares how often those words appear in spam and in normal messages, then returns the probability that the message is spam.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section class="facts">
+        <div class="scores">
+          <h2>How well it works</h2>
+          {% if metrics %}
+          <dl>
+            <div><dt>Accuracy</dt><dd>{{ (metrics.accuracy * 100)|round(2) }}%</dd></div>
+            <div><dt>Precision</dt><dd>{{ (metrics.precision * 100)|round(2) }}%</dd></div>
+            <div><dt>Recall</dt><dd>{{ (metrics.recall * 100)|round(2) }}%</dd></div>
+            {% if metrics.f1 %}<div><dt>F1 score</dt><dd>{{ (metrics.f1 * 100)|round(2) }}%</dd></div>{% endif %}
+          </dl>
+          <p class="small">Measured on 1,034 messages the model never saw during training.</p>
+          {% else %}
+          <p>Run <code>python train.py</code> to see the scores.</p>
+          {% endif %}
+        </div>
+        <div class="limits">
+          <h2>Where it can be wrong</h2>
+          <p>The training data is the UCI SMS Spam Collection, which is older and mostly prize, lottery and ringtone spam. The model spots that style well, but newer scams such as OTP fraud use words it has never seen, so it can miss them.</p>
+          <p>Lowering the 50% cut-off catches more spam but flags more normal messages by mistake.</p>
+        </div>
+      </section>
   </main>
+
+  <footer class="wrap foot">
+    <p>Built by Shlok Mathur with Python, scikit-learn and Flask.</p>
+<p>&copy; 2026 Shlok Mathur. All rights reserved.</p>
+  </footer>
   <script src="{{ url_for('static', filename='script.js') }}"></script>
 </body>
 </html>
